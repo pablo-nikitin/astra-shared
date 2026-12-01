@@ -30,6 +30,8 @@ class User(Base):
     birthday: Mapped[date | None] = mapped_column(SqlDate, nullable=True)
     birth_time: Mapped[time | None] = mapped_column(SqlTime, nullable=True)
     token: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    payment_currency: Mapped[str] = mapped_column(String(3), server_default=text("'RUB'"))
+    payment_currency_paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     referral_code: Mapped[str | None] = mapped_column(String(50), nullable=True, unique=True)
     referred_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     onboarding: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
