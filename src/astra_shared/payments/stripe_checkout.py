@@ -31,6 +31,7 @@ async def create_hosted_checkout(
     amount: Decimal,
     description: str,
     return_url: str,
+    customer_email: str | None = None,
 ) -> stripe.checkout.Session:
     return await stripe_client(secret_key).v1.checkout.sessions.create_async(
         {
@@ -39,6 +40,7 @@ async def create_hosted_checkout(
             "client_reference_id": payment_id,
             "success_url": return_url,
             "cancel_url": return_url,
+            **({"customer_email": customer_email} if customer_email else {}),
             "adaptive_pricing": {"enabled": False},
             "line_items": [{
                 "price_data": {
