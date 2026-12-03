@@ -127,8 +127,9 @@ class TokenTariff(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     tokens: Mapped[int] = mapped_column(Integer, nullable=False)
-    price_kopeks: Mapped[int] = mapped_column(Integer, nullable=False)
-    old_price_kopeks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), server_default=text("'RUB'"))
+    price: Mapped[int] = mapped_column(Integer, nullable=False)
+    old_price: Mapped[int | None] = mapped_column(Integer, nullable=True)
     discount_percent: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     is_best_offer: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
