@@ -15,13 +15,6 @@ USD_PACKAGE_PRICES = {
     1000: 73,
 }
 
-USD_PACKAGE_OLD_PRICES = {
-    100: 14,
-    200: 31,
-    300: 44,
-}
-
-
 def provider_for_currency(currency: PaymentCurrency) -> Literal["yookassa", "stripe"]:
     return "stripe" if currency == "USD" else "yookassa"
 
