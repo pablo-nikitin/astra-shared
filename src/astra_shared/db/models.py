@@ -1,7 +1,8 @@
 import uuid as uuid_lib
 from datetime import UTC, date, datetime, time
+from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy import Date as SqlDate
 from sqlalchemy import Time as SqlTime
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -29,6 +30,8 @@ class User(Base):
     birthday: Mapped[date | None] = mapped_column(SqlDate, nullable=True)
     birth_time: Mapped[time | None] = mapped_column(SqlTime, nullable=True)
     token: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    payment_currency: Mapped[str] = mapped_column(String(3), server_default=text("'RUB'"))
+    payment_currency_paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     referral_code: Mapped[str | None] = mapped_column(String(50), nullable=True, unique=True)
     referred_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     onboarding: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
@@ -101,9 +104,16 @@ class Payment(Base):
         Integer, ForeignKey("user_identities.id", ondelete="SET NULL"), nullable=True
     )
     source_provider: Mapped[str] = mapped_column(String(32), nullable=False, default="telegram")
+    payment_provider: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="yookassa", server_default=text("'yookassa'")
+    )
+    provider_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    currency: Mapped[str] = mapped_column(
+        String(3), nullable=False, default="RUB", server_default=text("'RUB'")
+    )
     idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     tokens: Mapped[int] = mapped_column(Integer, nullable=False)
-    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     confirmation_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -117,8 +127,9 @@ class TokenTariff(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     tokens: Mapped[int] = mapped_column(Integer, nullable=False)
-    price_kopeks: Mapped[int] = mapped_column(Integer, nullable=False)
-    old_price_kopeks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    currency: Mapped[str] = mapped_column(String(3), server_default=text("'RUB'"))
+    price: Mapped[int] = mapped_column(Integer, nullable=False)
+    old_price: Mapped[int | None] = mapped_column(Integer, nullable=True)
     discount_percent: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     is_best_offer: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
