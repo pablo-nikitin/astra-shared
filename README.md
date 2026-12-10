@@ -60,3 +60,17 @@
   название города из `cities` для показа, «Химки, Московская область, Россия».
   Регион, совпадающий с городом, не повторяется: «Москва, Россия». Один формат
   в мини-аппе, боте и astra-payment.
+- `astra_shared.subscriptions` (без extra) — статусы подписок (`subscriptions`)
+  и правило отмены, общее для astra-payment (отмена пользователем, неудачные
+  продления) и внутреннего API astra (отмена из админки).
+  `cancel_subscription` — отмена по запросу: только подписка в статусе
+  `active` или `pending_activation` (иначе `False`, ничего не меняется);
+  продление, уже отправленное в ЮKassa (`renewal_attempt.state = sending`),
+  уходит на сверку (`mark_for_renewal_reconciliation`), остальные
+  незавершённые попытки сбрасываются. `force_cancel` — отмена в любом статусе
+  без учёта `renewal_attempt` (неудачные продления в astra-payment). Обе
+  ставят `status = canceled`, причину, `canceled_at` (наивный UTC), обнуляют
+  `next_charge_at` и не коммитят: строку подписки вызывающий код блокирует
+  сам (`SELECT ... FOR UPDATE`). Причины `REASON_USER_REQUESTED` (сам
+  пользователь) и `REASON_ADMIN_REQUESTED` (администратор); причины неудачных
+  продлений остаются в astra-payment.
