@@ -215,6 +215,30 @@ class NatalChart(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
+class AstrocartographyMap(Base):
+    __tablename__ = "astrocartography_maps"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=lambda: str(uuid_lib.uuid4()))
+    user_uuid: Mapped[str] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="CASCADE"), nullable=False
+    )
+    is_own: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    birth_date: Mapped[date] = mapped_column(SqlDate, nullable=False)
+    birth_time: Mapped[time] = mapped_column(SqlTime, nullable=False)
+    gender: Mapped[str] = mapped_column(String(16), nullable=False)
+    birth_place_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("cities.id"), nullable=False)
+    engine_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    calculation: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    interpretation: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'calculated'"))
+    discuss_group_uuid: Mapped[str | None] = mapped_column(UUID(as_uuid=False), nullable=True)
+    interpreted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now_naive, server_default=text("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')")
+    )
+
+
 class HoroscopeDay(Base):
     # DDL — у astra. Открытый (купленный) день гороскопа мини-аппа: снимок
     # посчитанного дня, чтобы купленный текст не менялся при правке шаблонов.
