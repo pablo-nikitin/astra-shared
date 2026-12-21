@@ -141,8 +141,15 @@ class Ephemeris:
     def t(self, moment: datetime):
         return self.ts.from_datetime(moment)
 
+    def _apparent(self, body: str, t):
+        return self.earth.at(t).observe(self._targets[body]).apparent()
+
     def _ecliptic(self, body: str, t):
-        return self.earth.at(t).observe(self._targets[body]).apparent().frame_latlon(ecliptic_frame)
+        return self._apparent(body, t).frame_latlon(ecliptic_frame)
+
+    def equatorial_degrees(self, body: str, t) -> tuple[np.ndarray | float, np.ndarray | float]:
+        right_ascension, declination, _ = self._apparent(body, t).radec(epoch="date")
+        return right_ascension.hours * 15, declination.degrees
 
     def longitude(self, body: str, t) -> np.ndarray | float:
         _, lon, _ = self._ecliptic(body, t)
