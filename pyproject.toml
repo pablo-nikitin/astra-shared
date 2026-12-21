@@ -4,12 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "astra-shared"
-version = "0.23.0"
+version = "0.24.0"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
 db = ["sqlalchemy[asyncio]>=2.0,<3", "asyncpg>=0.31,<1"]
+llm = ["astra-shared[db]", "httpx>=0.28,<1"]
 telegram = []
 max = []
 vk = []
@@ -18,7 +19,7 @@ stripe = ["stripe>=15,<17"]
 observability = ["sentry-sdk>=2.0,<3"]
 astro = ["skyfield>=1.49,<2", "numpy>=1.26"]
 gender = ["pymorphy3>=2.0.0", "pymorphy3-dicts-ru>=2.4.0"]
-all = ["astra-shared[db,telegram,max,vk,payments,observability,astro,gender]"]
+all = ["astra-shared[db,telegram,max,vk,payments,observability,astro,gender,llm]"]
 test = ["pytest>=8,<9"]
 
 [tool.hatch.build.targets.wheel]
