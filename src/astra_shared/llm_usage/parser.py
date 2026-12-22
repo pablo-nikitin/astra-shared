@@ -131,29 +131,10 @@ def _provider_error_message(error, data):
     for value in (details.get("message"), error, data.get("message"), data.get("detail")):
         if not isinstance(value, str):
             continue
-        message = " ".join(value[:2048].split())
-        message = "".join(c for c in message if c.isprintable())
         # Провайдер может процитировать ключ, запрос или конкретное неверное значение.
-        message = re.sub(
-            r"""(["'\x60])(input|model|dimensions|encoding_format|messages|content|max_tokens)\1""",
-            r"\2",
-            message,
-        )
-        message = re.sub(
-            r"(?i)\b(?:authorization|bearer|basic|api[_ -]?key|password|secret|(?:access[_ -]?)?token|"
-            r"input_value|prompt|messages?|input|content|text|value|received|got)\s*[:=].*"
-            r"|\b(?:bearer|basic|received|got|api[_ -]?key provided)\s+.*|[<{].*",
-            "[redacted]",
-            message,
-        )
-        message = re.sub(r"""(["«“\x60]|(?<!\w)').*?(?:\1|»|”|$)""", "[redacted]", message)
-        message = re.sub(
-            r"(?i)https?://\S+|\S+@\S+|\b(?:sk-|pk-|eyJ)\S+|[\w/-]{32,}|\+?\d(?:[ ().-]*\d){6,}",
-            "[redacted]",
-            message,
-        )
-        if message:
-            return message[:512]
+        message = value.replace("\x00", "")[:2000]
+        if message.strip():
+            return message
     return None
 
 
@@ -178,11 +159,10 @@ def collect(fields, provider, data):
             error_type="ProviderError",
             result_used=False,
             error_code=_safe(details.get("code")),
-            error_message=_provider_error_message(error, data) or "Provider returned an error",
+            error_message=_provider_error_message(error, data),
         )
     elif fields.get("error_type") == "HTTPStatusError":
-        if message := _provider_error_message(error, data):
-            fields["error_message"] = message
+        fields["error_message"] = _provider_error_message(error, data)
     usage = data.get("usage") or {}
     fields.update(usage_fields(usage))
     cost = usage.get("cost_rub") if provider == Provider.POLZA else None

@@ -45,7 +45,6 @@ class Attempt:
                 status=Status.ERROR,
                 result_used=False,
                 error_type="HTTPStatusError",
-                error_message=f"HTTP {response.status_code}",
             )
 
     def capture(self, data):
@@ -89,7 +88,6 @@ class Attempt:
                 status = Status.TIMEOUT
             # Тексты исключений могут содержать запрос, ключ или ответ.
             values.update(status=status, result_used=False, error_type=type(exc).__name__[:128])
-            values.setdefault("error_message", type(exc).__name__[:128])
         if self.state is not None:
             self.state.successful = values["status"] == Status.SUCCESS
         if self.row_id is None:
