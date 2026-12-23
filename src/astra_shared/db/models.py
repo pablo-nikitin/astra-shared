@@ -92,6 +92,7 @@ class User(Base):
         UUID(as_uuid=False), primary_key=True, default=lambda: str(uuid_lib.uuid4())
     )
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    pending_name_change_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     mail: Mapped[str | None] = mapped_column(String(255), nullable=True)
     birthday: Mapped[date | None] = mapped_column(SqlDate, nullable=True)
     birth_time: Mapped[time | None] = mapped_column(SqlTime, nullable=True)
@@ -117,6 +118,18 @@ class User(Base):
         server_default=text("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"),
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, onupdate=utc_now_naive)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(128))
+    user_uuid: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="SET NULL"))
+    role: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(String)
+    input_type: Mapped[str] = mapped_column(String(16), server_default=text("'text'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
 class UserIdentity(Base):
