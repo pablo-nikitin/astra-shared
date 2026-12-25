@@ -2,7 +2,7 @@ import uuid as uuid_lib
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Identity, Index, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy import Date as SqlDate
 from sqlalchemy import Time as SqlTime
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -11,6 +11,72 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
     pass
+
+
+RAFFLE_WRITE_LOCK = 1746032091
+
+
+class RaffleSeason(Base):
+    __tablename__ = "raffle_seasons"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    title: Mapped[str] = mapped_column(Text)
+    results_title: Mapped[str] = mapped_column(Text)
+    rules_url: Mapped[str] = mapped_column(Text)
+    starts_at: Mapped[datetime] = mapped_column(DateTime, unique=True)
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    draw_at: Mapped[datetime] = mapped_column(DateTime)
+    drawn_at: Mapped[datetime | None] = mapped_column(DateTime)
+    total_tickets: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    referral_stars: Mapped[int] = mapped_column(Integer, server_default=text("30"))
+    referral_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    last_ledger_id: Mapped[int | None] = mapped_column(BigInteger)
+    reconciled_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class RafflePrize(Base):
+    __tablename__ = "raffle_prizes"
+
+    season_id: Mapped[str] = mapped_column(ForeignKey("raffle_seasons.id", ondelete="CASCADE"), primary_key=True)
+    place_from: Mapped[int] = mapped_column(Integer, primary_key=True)
+    place_to: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(Text)
+    is_main: Mapped[bool] = mapped_column(Boolean)
+
+
+class RaffleEntry(Base):
+    __tablename__ = "raffle_entries"
+
+    season_id: Mapped[str] = mapped_column(ForeignKey("raffle_seasons.id", ondelete="CASCADE"), primary_key=True)
+    user_uuid: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    source_key: Mapped[str] = mapped_column(Text, unique=True)
+    ledger_id: Mapped[int] = mapped_column(BigInteger)
+    friend_uuid: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="SET NULL"))
+    friend_name: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(8))
+    hundredths: Mapped[int] = mapped_column(BigInteger)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class RaffleParticipant(Base):
+    __tablename__ = "raffle_participants"
+
+    season_id: Mapped[str] = mapped_column(ForeignKey("raffle_seasons.id", ondelete="CASCADE"), primary_key=True)
+    user_uuid: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="CASCADE"), primary_key=True)
+    seen_through: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+    final_tickets: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
+
+
+class RaffleWinner(Base):
+    __tablename__ = "raffle_winners"
+
+    season_id: Mapped[str] = mapped_column(ForeignKey("raffle_seasons.id", ondelete="CASCADE"), primary_key=True)
+    place: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_uuid: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="SET NULL"))
+    masked_name: Mapped[str] = mapped_column(Text)
+    ticket_number: Mapped[int] = mapped_column(BigInteger)
+    prize_title: Mapped[str] = mapped_column(Text)
 
 
 def utc_now_naive() -> datetime:
@@ -26,6 +92,7 @@ class User(Base):
         UUID(as_uuid=False), primary_key=True, default=lambda: str(uuid_lib.uuid4())
     )
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    pending_name_change_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     mail: Mapped[str | None] = mapped_column(String(255), nullable=True)
     birthday: Mapped[date | None] = mapped_column(SqlDate, nullable=True)
     birth_time: Mapped[time | None] = mapped_column(SqlTime, nullable=True)
@@ -51,6 +118,18 @@ class User(Base):
         server_default=text("(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')"),
     )
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive, onupdate=utc_now_naive)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(128))
+    user_uuid: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.uuid", ondelete="SET NULL"))
+    role: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(String)
+    input_type: Mapped[str] = mapped_column(String(16), server_default=text("'text'"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
 
 
 class UserIdentity(Base):
