@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from astra_shared.db.models import User, UserIdentity, utc_now_naive
 from astra_shared.identity_contract import generate_referral_code
+from astra_shared.referral import bind_registration_referral
 
 
 class UserRepository:
@@ -42,7 +43,9 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
-    async def get_or_create_by_identity(self, provider: str, external_id: str) -> tuple[User, bool]:
+    async def get_or_create_by_identity(
+        self, provider: str, external_id: str, *, signup_referral_code: str | None = None
+    ) -> tuple[User, bool]:
         # Стартовые сообщения (initial_free_messages) здесь не начисляются, а
         # astra начисляет их при создании пользователя в
         # UserRepository._grant_initial_free_messages. Пока бот на онбординге v2,
@@ -56,6 +59,9 @@ class UserRepository:
         identity = UserIdentity(user_uuid=user.uuid, provider=provider, external_id=str(external_id))
         self._session.add_all([user, identity])
         try:
+            if signup_referral_code:
+                await self._session.flush()
+                await bind_registration_referral(self._session, user, signup_referral_code)
             await self._session.commit()
         except IntegrityError:
             # Гонка на уникальном (provider, external_id) — конкурентный запрос
