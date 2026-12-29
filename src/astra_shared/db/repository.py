@@ -29,6 +29,13 @@ class UserRepository:
         await self._session.commit()
         return user.referral_code
 
+    async def _new_referral_code(self) -> str:
+        """Свободный реферальный код: 8 символов UUID изредка совпадают с уже выданным."""
+        while True:
+            code = generate_referral_code()
+            if await self.get_by_referral_code(code) is None:
+                return code
+
     async def get_identity(self, provider: str, external_id: str) -> UserIdentity | None:
         result = await self._session.execute(
             select(UserIdentity).where(UserIdentity.provider == provider, UserIdentity.external_id == str(external_id))
@@ -55,7 +62,9 @@ class UserRepository:
         if existing is not None:
             return existing, False
 
-        user = User(uuid=str(uuid_lib.uuid4()), updated_at=utc_now_naive())
+        user = User(
+            uuid=str(uuid_lib.uuid4()), referral_code=await self._new_referral_code(), updated_at=utc_now_naive()
+        )
         identity = UserIdentity(user_uuid=user.uuid, provider=provider, external_id=str(external_id))
         self._session.add_all([user, identity])
         try:
